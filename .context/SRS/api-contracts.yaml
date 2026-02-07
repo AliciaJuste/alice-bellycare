@@ -1,0 +1,361 @@
+
+openapi: 3.0.3
+info:
+  title: BellyCare API
+  description: API para la gestión de registros de bienestar digestivo de BellyCare.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://alice-bellycare-staging.vercel.app
+    description: Staging server
+  - url: https://app.bellycare.es
+    description: Production server
+
+# 1. Paths
+paths:
+  # Auth
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Registrar un nuevo usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegister'
+      responses:
+        '201':
+          description: Usuario creado exitosamente. Retorna sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Error de validación o el email ya existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLogin'
+      responses:
+        '200':
+          description: Login exitoso. Retorna sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Credenciales inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                
+  # Events (Unified endpoint for simplicity)
+  /api/events:
+    get:
+      tags:
+        - Events
+      summary: Obtener eventos por fecha
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: "La fecha para la cual obtener eventos (formato: YYYY-MM-DD)"
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Lista de eventos para la fecha especificada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/events/history:
+    get:
+      tags:
+        - Events
+      summary: Obtener historial de eventos paginado y filtrado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: "Número de página"
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          description: "Resultados por página"
+          schema:
+            type: integer
+            default: 20
+        - name: type
+          in: query
+          description: "Filtrar por tipo de evento"
+          schema:
+            type: string
+            enum: [meal, symptom, lifestyle]
+      responses:
+        '200':
+          description: Lista paginada de eventos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pagination:
+                    type: object
+                    properties:
+                      currentPage:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      totalItems:
+                        type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Individual Event Types
+  /api/meals:
+    post:
+      tags:
+        - Meals
+      summary: Registrar una nueva comida
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealCreate'
+      responses:
+        '201':
+          description: Comida creada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/symptoms:
+    post:
+      tags:
+        - Symptoms
+      summary: Registrar un nuevo síntoma
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SymptomCreate'
+      responses:
+        '201':
+          description: Síntoma creado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Symptom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+# 2. Components
+components:
+  # Schemas
+  schemas:
+    # Auth Schemas
+    UserRegister:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 50
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+    UserLogin:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+              
+    # Event Schemas
+    Meal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        description:
+          type: string
+        type:
+          type: string
+          enum: [Breakfast, Lunch, Dinner, Snack]
+        occurred_at:
+          type: string
+          format: date-time
+    MealCreate:
+      type: object
+      required: [description, type]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 280
+        type:
+          type: string
+          enum: [Breakfast, Lunch, Dinner, Snack]
+        occurred_at:
+          type: string
+          format: date-time
+          description: "Opcional. Si no se envía, se usa la hora actual."
+
+    Symptom:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        intensity:
+          type: string
+          enum: [Low, Medium, High]
+        occurred_at:
+          type: string
+          format: date-time
+    SymptomCreate:
+      type: object
+      required: [type, intensity]
+      properties:
+        type:
+          type: string
+        intensity:
+          type: string
+          enum: [Low, Medium, High]
+        occurred_at:
+          type: string
+          format: date-time
+          description: "Opcional. Si no se envía, se usa la hora actual."
+
+    # Unified Event Schema for GET requests
+    Event:
+      type: object
+      discriminator:
+        propertyName: event_type
+      properties:
+        event_type:
+          type: string
+          enum: [meal, symptom, lifestyle_factor]
+      oneOf:
+        - $ref: '#/components/schemas/Meal'
+        - $ref: '#/components/schemas/Symptom'
+        # - $ref: '#/components/schemas/LifestyleFactor' # Add when defined
+
+    # General Error Schema
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+
+  # Security Schemes
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  # Reusable Responses
+  responses:
+    Unauthorized:
+      description: "No autorizado. El token es inválido o no fue proporcionado."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              error:
+                message: "Unauthorized"
+                code: "401"
+    BadRequest:
+      description: "Petición inválida. Faltan campos o los datos no cumplen con el formato."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              error:
+                message: "Validation failed: 'description' is too short."
+                code: "400"
