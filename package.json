@@ -21,7 +21,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@inquirer/prompts": "^8.1.0"
+    "@inquirer/prompts": "^8.1.0",
+    "@supabase/supabase-js": "^2.95.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
