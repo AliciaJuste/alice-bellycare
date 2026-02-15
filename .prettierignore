@@ -10,3 +10,4 @@ reports/
 *.lock
 .env
 .env.*
+src/types/supabase.ts
