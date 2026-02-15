@@ -7,30 +7,30 @@ async function seed() {
   console.log('Starting seeding process...');
 
   try {
-    // 1. Sign up a new dummy user
-    const dummyEmail = `seed_user_\${Date.now()}@example.com`;
-    const dummyPassword = 'password123';
+    // 1. Sign up the static test user
+    const testEmail = 'test@example.com';
+    const testPassword = 'password123';
 
-    console.log(`Attempting to sign up user: \${dummyEmail}`);
+    console.log(`Attempting to sign up user: \${testEmail}`);
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-      email: dummyEmail,
-      password: dummyPassword,
+      email: testEmail,
+      password: testPassword,
     });
 
     if (signUpError) {
-      console.error('Error signing up dummy user:', signUpError.message);
+      console.error('Error signing up test user:', signUpError.message);
       // If user already exists, try to sign in to get their session
       if (signUpError.message.includes('already registered')) {
         console.log('User already registered, attempting to sign in...');
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: dummyEmail,
-          password: dummyPassword,
+          email: testEmail,
+          password: testPassword,
         });
         if (signInError) {
-          console.error('Error signing in dummy user:', signInError.message);
+          console.error('Error signing in test user:', signInError.message);
           return;
         }
-        console.log('Signed in existing dummy user.');
+        console.log('Signed in existing test user.');
         // Set session for subsequent inserts
         // Note: For RLS to work, the session needs to be active.
         // However, for seeding, we might need a privileged client if RLS is too restrictive initially.

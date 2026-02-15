@@ -1,7 +1,7 @@
 // frontend/src/components/layout/navbar.tsx
-import { Link } from 'react-router-dom'; // Assuming react-router-dom for navigation
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'; // Assuming Shadcn Avatar
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,7 +9,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'; // Assuming Shadcn DropdownMenu
+} from '@/components/ui/dropdown-menu';
+import { supabase } from '../../lib/supabase/client';
 
 interface NavbarProps {
   isAuthenticated: boolean;
@@ -17,13 +18,27 @@ interface NavbarProps {
 }
 
 export function Navbar({ isAuthenticated, userEmail }: NavbarProps) {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Error logging out:', error);
+      return;
+    }
+    navigate('/login');
+  };
+
+  const handleNavigate = (path: string) => {
+    navigate(path);
+  };
+
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-lg">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         {/* Logo/Name */}
         <Link to="/" className="flex items-center space-x-2">
-          <img src="/bellycare-logo.svg" alt="BellyCare Logo" className="h-8 w-8" />{' '}
-          {/* Placeholder for logo */}
+          <img src="/bellycare-logo.svg" alt="BellyCare Logo" className="h-8 w-8" />
           <span className="text-xl font-bold text-foreground">BellyCare</span>
         </Link>
 
@@ -48,7 +63,7 @@ export function Navbar({ isAuthenticated, userEmail }: NavbarProps) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src="/avatars/01.png" alt="@shadcn" /> {/* Placeholder avatar */}
+                      <AvatarImage src="/avatars/01.png" alt="User avatar" />
                       <AvatarFallback>
                         {userEmail ? userEmail.charAt(0).toUpperCase() : 'U'}
                       </AvatarFallback>
@@ -65,12 +80,14 @@ export function Navbar({ isAuthenticated, userEmail }: NavbarProps) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <Link to="/profile">Perfil</Link>
+                  <DropdownMenuItem onClick={() => handleNavigate('/profile')}>
+                    Perfil
                   </DropdownMenuItem>
-                  <DropdownMenuItem>Ajustes</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleNavigate('/settings')}>
+                    Ajustes
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>Cerrar Sesión</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>Cerrar Sesión</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
@@ -91,7 +108,6 @@ export function Navbar({ isAuthenticated, userEmail }: NavbarProps) {
 
         {/* Mobile Navigation (Hamburger) - TODO: Implement as a Sheet/Drawer */}
         <div className="md:hidden">
-          {/* Placeholder for Mobile menu button */}
           <Button variant="ghost" size="icon">
             <svg
               xmlns="http://www.w3.org/2000/svg"
